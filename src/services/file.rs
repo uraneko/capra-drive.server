@@ -3,9 +3,10 @@ use pheasant::http::{
     ErrorStatus, err_stt,
     server::{Request, Respond},
 };
-use pheasant::services::{Resource, Socket};
+use pheasant::services::{MessageBodyInfo, Resource, Socket};
 use std::path::PathBuf;
 
+#[derive(Debug)]
 pub struct File(PathBuf);
 
 // uri: /file...
@@ -22,8 +23,8 @@ impl File {
         Ok(Self(PathBuf::from([path, "/", file].concat())))
     }
 
-    fn data(&self) -> Result<String, Error> {
-        std::fs::read_to_string(&self.0).map_err(|_| Error::ReadFileFailed)
+    fn read(&self) -> Result<Vec<u8>, Error> {
+        std::fs::read(&self.0).map_err(|_| Error::ReadFileFailed)
     }
 }
 
@@ -34,6 +35,10 @@ impl Resource<Socket> for File {
         req: Request,
         resp: &mut Respond,
     ) -> Result<(), ErrorStatus> {
+        let data = self.read()?;
+        MessageBodyInfo::new(&data).dump_headers(resp.headers_mut());
+        resp.body_mut().extend(data);
+
         Ok(())
     }
 }
