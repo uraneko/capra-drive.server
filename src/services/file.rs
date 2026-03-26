@@ -1,9 +1,9 @@
 use super::Error;
-use pheasant::http::{
-    ErrorStatus, err_stt,
+use pheasant::prologue::{
+    ErrorStatus,
     server::{Request, Respond},
 };
-use pheasant::services::{MessageBodyInfo, Resource, Socket};
+use pheasant::services::{Content, Resource, socket::server::Socket};
 use std::path::PathBuf;
 
 #[derive(Debug)]
@@ -36,7 +36,7 @@ impl Resource<Socket> for File {
         resp: &mut Respond,
     ) -> Result<(), ErrorStatus> {
         let data = self.read()?;
-        MessageBodyInfo::new(&data).dump_headers(resp.headers_mut());
+        Content::new(&data).dump_headers(resp.headers_mut());
         resp.body_mut().extend(data);
 
         Ok(())

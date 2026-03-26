@@ -1,9 +1,9 @@
 use super::Error;
-use pheasant::http::{
+use pheasant::prologue::{
     ErrorStatus, err_stt,
     server::{Request, Respond},
 };
-use pheasant::services::{MessageBodyInfo, Resource, Socket};
+use pheasant::services::{Content, Resource, socket::server::Socket};
 use std::fs::DirEntry;
 
 fn file_name(entry: DirEntry) -> Result<String, Error> {
@@ -89,7 +89,7 @@ impl<'a> Resource<Socket> for Dir<'a> {
         let children = Children::from_entries(entries)?;
         let data = serde_json::to_vec(&children).map_err(|_| err_stt!(500))?;
 
-        MessageBodyInfo::new(&data).dump_headers(resp.headers_mut());
+        Content::new(&data).dump_headers(resp.headers_mut());
         resp.body_mut().extend(&data);
 
         Ok(())

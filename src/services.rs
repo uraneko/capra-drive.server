@@ -1,8 +1,8 @@
-use pheasant::http::{
+use pheasant::prologue::{
     ErrorStatus, err_stt,
     server::{Request, Respond},
 };
-use pheasant::services::{Resource, Service, Socket};
+use pheasant::services::{Resource, Service, socket::server::Socket};
 
 mod dir;
 mod file;
@@ -65,6 +65,11 @@ pub enum Services {
 pub const APP_ROUTES: &[&str] = &["/", "/index.html", "/home"];
 
 pub fn lookup(path: &[String]) -> Result<Services, ErrorStatus> {
+    if path.is_empty() {
+        // not handling root '/' route yet
+        return err_stt!(?404);
+    }
+
     Ok(match path[0].as_str() {
         "file" => Services::File,
         "dir" => Services::Dir,
