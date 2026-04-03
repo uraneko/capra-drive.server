@@ -1,4 +1,4 @@
-use pheasant::prologue::{ErrorStatus, Method, Protocol, err_stt, server::Respond, status};
+use pheasant::http::{ErrorStatus, Header, Protocol, err_stt, status};
 use pheasant::services::{
     Server, Whitelist, http_error,
     print::server::{print_req, print_resp},
@@ -9,6 +9,9 @@ use pheasant::services::{
 mod services;
 use services::lookup;
 
+type Request = pheasant::http::Request<Vec<Header>>;
+type Respond = pheasant::http::Respond<Vec<u8>>;
+
 #[derive(Debug)]
 enum Error {
     ServerMishap,
@@ -18,7 +21,7 @@ enum Error {
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
-    let mut socket = Socket::builder("127.0.0.1:9898")
+    let mut socket = Socket::builder("127.0.0.1:6608")
         .map_err(|_| Error::ServerUninit)?
         .database("data/main.db3")
         .build()
@@ -41,6 +44,7 @@ async fn serve_files(server: &mut Socket) -> Result<(), ErrorStatus> {
     let mut resp = Respond::new(Protocol::Http11, status!(200));
     let sock = server.inner();
     while let Ok(client) = sock.accept() {
+        println!("client = >{:?}<", client);
         if !whitelist.guard(&client) {
             http_error(err_stt!(403), &mut resp);
             server
@@ -49,7 +53,6 @@ async fn serve_files(server: &mut Socket) -> Result<(), ErrorStatus> {
 
             continue;
         }
-        println!("client = >{:?}<", client);
         // parse req
         let n = server.read(client.fd()).map_err(|_| err_stt!(500))?;
         let req = &server.buf_ref()[..n];
@@ -91,6 +94,7 @@ async fn serve_files(server: &mut Socket) -> Result<(), ErrorStatus> {
             .map_err(|_| err_stt!(500))?;
 
         client.shutdown_readwrite().map_err(|_| err_stt!(500))?;
+        client.close().map_err(|_| err_stt!(500))?;
     }
 
     Ok(())

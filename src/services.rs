@@ -1,7 +1,5 @@
-use pheasant::prologue::{
-    ErrorStatus, err_stt,
-    server::{Request, Respond},
-};
+use crate::{Request, Respond};
+use pheasant::http::{ErrorStatus, err_stt};
 use pheasant::services::{Resource, Service, socket::server::Socket};
 
 mod dir;
